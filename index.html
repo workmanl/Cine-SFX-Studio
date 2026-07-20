@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cine SFX Studio — Cinematic Sound Effect Designer</title>
+  <meta name="description" content="Cine SFX Studio — a browser-based cinematic sound effect designer. Design, audition, and export studio-quality whooshes, impacts, braams and more, all client-side, no server required.">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">🎬</div>
+      <span>Cine SFX <span class="logo-accent">Studio</span></span>
+    </div>
+    <div class="transport">
+      <span class="shortcuts-hint"><kbd>Space</kbd> Play &nbsp; <kbd>E</kbd> Export</span>
+      <button class="btn btn-primary" id="playBtn">▶ Play</button>
+      <button class="btn" id="stopBtn" disabled>■ Stop</button>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <div class="main-content">
+
+    <!-- SIDEBAR: Presets -->
+    <aside class="sidebar">
+      <div class="sidebar-header">Presets</div>
+      <input type="search" class="preset-search" id="presetSearch" placeholder="Search presets…" autocomplete="off">
+      <div class="tag-bar" id="tagBar"></div>
+      <div class="preset-list" id="presetList"></div>
+      <div class="preset-actions">
+        <button class="btn btn-sm btn-save" id="savePresetBtn" title="Save current settings as a custom preset">💾 Save Preset</button>
+        <button class="btn btn-sm" id="importPresetBtn" title="Import preset JSON">📥 Import</button>
+        <button class="btn btn-sm" id="exportPresetBtn" title="Export current settings as JSON">📤 Export</button>
+      </div>
+    </aside>
+
+    <!-- CONTROLS -->
+    <main class="controls-panel">
+
+      <!-- Waveform -->
+      <div class="waveform-container">
+        <canvas id="waveformCanvas"></canvas>
+      </div>
+
+      <!-- WHOOSH PANEL -->
+      <div id="whooshPanel" class="mode-panel">
+
+      <!-- Global: Duration + Seed -->
+      <div class="global-section">
+        <div class="global-card">
+          <div class="global-card-title">Duration</div>
+          <div class="control-row">
+            <button class="btn btn-sm btn-nudge" id="durationDown" title="Decrease duration">−</button>
+            <input type="range" id="duration" min="0.1" max="10" step="0.1" value="0.5" class="control-input">
+            <button class="btn btn-sm btn-nudge" id="durationUp" title="Increase duration">+</button>
+            <span class="control-value" id="durationVal">0.5s</span>
+          </div>
+        </div>
+        <div class="global-card">
+          <div class="global-card-title">Seed</div>
+          <div class="seed-row">
+            <input type="number" id="seed" value="12345" min="1" max="99999">
+            <button class="btn btn-sm" id="randomizeSeed" title="Randomize seed">🎲</button>
+          </div>
+        </div>
+        <div class="global-card">
+          <div class="global-card-title">Quick Actions</div>
+          <div class="seed-row">
+            <button class="btn btn-sm btn-random" id="randomizeAllBtn" title="Generate a completely random whoosh">🎰 Random Sound</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls Grid -->
+      <div class="controls-grid">
+
+        <!-- NOISE LAYER -->
+        <div class="section" id="noiseSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🌊</span> Noise Layer</span>
+            <label class="toggle">
+              <input type="checkbox" id="noiseEnabled" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Noise color: white (full spectrum) or pink (−3dB/octave)">Type</span>
+              <select id="noiseType" class="control-input">
+                <option value="white">White</option>
+                <option value="pink">Pink</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Noise layer volume">Gain</span>
+              <input type="range" id="noiseGain" min="0" max="1" step="0.01" value="0.7" class="control-input">
+              <span class="control-value" id="noiseGainVal">70%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Time to ramp from silence to peak">Attack</span>
+              <input type="range" id="noiseAttack" min="0.001" max="2" step="0.001" value="0.05" class="control-input">
+              <span class="control-value" id="noiseAttackVal">0.05s</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Time held at peak level">Hold</span>
+              <input type="range" id="noiseHold" min="0" max="3" step="0.01" value="0.1" class="control-input">
+              <span class="control-value" id="noiseHoldVal">0.10s</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Time to fade from peak to silence">Decay</span>
+              <input type="range" id="noiseDecay" min="0.01" max="5" step="0.01" value="0.35" class="control-input">
+              <span class="control-value" id="noiseDecayVal">0.35s</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Filter type applied to noise">Filter</span>
+              <select id="noiseFilterType" class="control-input">
+                <option value="lowpass">Low-pass</option>
+                <option value="highpass">High-pass</option>
+                <option value="bandpass" selected>Band-pass</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Filter starting frequency">Freq Start</span>
+              <input type="range" id="noiseFilterFreqStart" min="0" max="100" step="0.5" value="46.6" class="control-input">
+              <span class="control-value" id="noiseFilterFreqStartVal">500 Hz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Filter ending frequency (sweeps to this)">Freq End</span>
+              <input type="range" id="noiseFilterFreqEnd" min="0" max="100" step="0.5" value="76.9" class="control-input">
+              <span class="control-value" id="noiseFilterFreqEndVal">4.0 kHz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Filter resonance / Q factor">Q</span>
+              <input type="range" id="noiseFilterQ" min="0.1" max="20" step="0.1" value="2" class="control-input">
+              <span class="control-value" id="noiseFilterQVal">2.0</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Shape of the filter frequency sweep">Curve</span>
+              <select id="noiseFilterCurve" class="control-input">
+                <option value="linear">Linear</option>
+                <option value="exponential" selected>Exponential</option>
+                <option value="s-curve">S-Curve</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- TONAL LAYER -->
+        <div class="section" id="tonalSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🎵</span> Tonal Layer</span>
+            <label class="toggle">
+              <input type="checkbox" id="tonalEnabled">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Oscillator waveform shape">Waveform</span>
+              <select id="tonalWaveform" class="control-input">
+                <option value="sine">Sine</option>
+                <option value="triangle">Triangle</option>
+                <option value="sawtooth">Sawtooth</option>
+                <option value="square">Square</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Tonal layer volume">Gain</span>
+              <input type="range" id="tonalGain" min="0" max="1" step="0.01" value="0.25" class="control-input">
+              <span class="control-value" id="tonalGainVal">25%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Starting pitch (frequency glides from here)">Pitch Start</span>
+              <input type="range" id="tonalPitchStart" min="0" max="100" step="0.5" value="56.8" class="control-input">
+              <span class="control-value" id="tonalPitchStartVal">800 Hz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Ending pitch (frequency glides to here)">Pitch End</span>
+              <input type="range" id="tonalPitchEnd" min="0" max="100" step="0.5" value="33.3" class="control-input">
+              <span class="control-value" id="tonalPitchEndVal">200 Hz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Shape of the pitch glide">Pitch Curve</span>
+              <select id="tonalPitchCurve" class="control-input">
+                <option value="linear">Linear</option>
+                <option value="exponential" selected>Exponential</option>
+                <option value="s-curve">S-Curve</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Time to ramp from silence to peak">Attack</span>
+              <input type="range" id="tonalAttack" min="0.001" max="2" step="0.001" value="0.02" class="control-input">
+              <span class="control-value" id="tonalAttackVal">0.02s</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Time held at peak level">Hold</span>
+              <input type="range" id="tonalHold" min="0" max="3" step="0.01" value="0.05" class="control-input">
+              <span class="control-value" id="tonalHoldVal">0.05s</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Time to fade from peak to silence">Decay</span>
+              <input type="range" id="tonalDecay" min="0.01" max="5" step="0.01" value="0.4" class="control-input">
+              <span class="control-value" id="tonalDecayVal">0.40s</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Filter type on tonal layer">Filter</span>
+              <select id="tonalFilterType" class="control-input">
+                <option value="lowpass" selected>Low-pass</option>
+                <option value="highpass">High-pass</option>
+                <option value="bandpass">Band-pass</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Tonal filter cutoff frequency">Frequency</span>
+              <input type="range" id="tonalFilterFreq" min="0" max="100" step="0.5" value="72.6" class="control-input">
+              <span class="control-value" id="tonalFilterFreqVal">3.0 kHz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Tonal filter resonance">Q</span>
+              <input type="range" id="tonalFilterQ" min="0.1" max="20" step="0.1" value="0.7" class="control-input">
+              <span class="control-value" id="tonalFilterQVal">0.7</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEREO -->
+        <div class="section">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🔊</span> Stereo</span>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Stereo width: 0% = mono, 100% = full stereo spread">Width</span>
+              <input type="range" id="stereoWidth" min="0" max="1" step="0.01" value="0.5" class="control-input">
+              <span class="control-value" id="stereoWidthVal">50%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Starting pan position: L ←→ R">Pan Start</span>
+              <input type="range" id="stereoPanStart" min="-1" max="1" step="0.01" value="0" class="control-input">
+              <span class="control-value" id="stereoPanStartVal">C</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Ending pan position (auto-pan sweep)">Pan End</span>
+              <input type="range" id="stereoPanEnd" min="-1" max="1" step="0.01" value="0" class="control-input">
+              <span class="control-value" id="stereoPanEndVal">C</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- REVERB -->
+        <div class="section" id="reverbSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🏛️</span> Reverb</span>
+            <label class="toggle">
+              <input type="checkbox" id="reverbEnabled">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Reverb impulse response type">Type</span>
+              <select id="reverbType" class="control-input">
+                <option value="room">Small Room</option>
+                <option value="hall">Hall</option>
+                <option value="plate">Plate</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Dry/wet mix: 0% = no reverb, 100% = full wet">Mix</span>
+              <input type="range" id="reverbMix" min="0" max="1" step="0.01" value="0.25" class="control-input">
+              <span class="control-value" id="reverbMixVal">25%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- MASTER -->
+        <div class="section full-width">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🎛️</span> Master Output</span>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Master output volume">Volume</span>
+              <input type="range" id="masterGain" min="0" max="1" step="0.01" value="0.8" class="control-input">
+              <span class="control-value" id="masterGainVal">80%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Enable brick-wall limiter to prevent clipping">Limiter</span>
+              <label class="toggle">
+                <input type="checkbox" id="limiterEnabled" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Limiter ceiling in dBFS (peak output level)">Ceiling</span>
+              <input type="range" id="masterCeiling" min="-12" max="0" step="0.5" value="-1" class="control-input">
+              <span class="control-value" id="masterCeilingVal">-1.0 dB</span>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /controls-grid -->
+      </div><!-- /whooshPanel -->
+
+      <!-- IMPACT PANEL -->
+      <div id="impactPanel" class="mode-panel" style="display:none">
+
+      <!-- Global: Duration + Seed -->
+      <div class="global-section">
+        <div class="global-card">
+          <div class="global-card-title">Duration</div>
+          <div class="control-row">
+            <button class="btn btn-sm btn-nudge" id="impDurationDown" title="Decrease duration">−</button>
+            <input type="range" id="impDuration" min="0.01" max="3" step="0.01" value="0.15" class="control-input">
+            <button class="btn btn-sm btn-nudge" id="impDurationUp" title="Increase duration">+</button>
+            <span class="control-value" id="impDurationVal">0.15s</span>
+          </div>
+        </div>
+        <div class="global-card">
+          <div class="global-card-title">Seed</div>
+          <div class="seed-row">
+            <input type="number" id="impSeed" value="42000" min="1" max="99999">
+            <button class="btn btn-sm" id="impRandomizeSeed" title="Randomize seed">🎲</button>
+          </div>
+        </div>
+        <div class="global-card">
+          <div class="global-card-title">Quick Actions</div>
+          <div class="seed-row">
+            <button class="btn btn-sm btn-random btn-random-impact" id="impRandomizeAllBtn" title="Generate a random impact">🎰 Random Impact</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls Grid -->
+      <div class="controls-grid">
+
+        <!-- TRANSIENT -->
+        <div class="section" id="impTransientSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">⚡</span> Transient</span>
+            <label class="toggle">
+              <input type="checkbox" id="impTransientEnabled" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Transient character">Type</span>
+              <select id="impTransientType" class="control-input">
+                <option value="click">Click</option>
+                <option value="snap">Snap</option>
+                <option value="tick">Tick</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Transient volume">Gain</span>
+              <input type="range" id="impTransientGain" min="0" max="1" step="0.01" value="0.9" class="control-input">
+              <span class="control-value" id="impTransientGainVal">90%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Attack rise time">Attack</span>
+              <input type="range" id="impTransientAttack" min="0.0005" max="0.05" step="0.0005" value="0.001" class="control-input">
+              <span class="control-value" id="impTransientAttackVal">1.0ms</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Transient decay time">Decay</span>
+              <input type="range" id="impTransientDecay" min="0.005" max="0.15" step="0.001" value="0.015" class="control-input">
+              <span class="control-value" id="impTransientDecayVal">15ms</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Transient brightness (filter frequency)">Brightness</span>
+              <input type="range" id="impTransientFreq" min="0" max="100" step="0.5" value="78" class="control-input">
+              <span class="control-value" id="impTransientFreqVal">4.5 kHz</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- NOISE BURST -->
+        <div class="section" id="impNoiseSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🌊</span> Noise Burst</span>
+            <label class="toggle">
+              <input type="checkbox" id="impNoiseEnabled" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Noise color">Type</span>
+              <select id="impNoiseType" class="control-input">
+                <option value="white">White</option>
+                <option value="pink">Pink</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Noise burst volume">Gain</span>
+              <input type="range" id="impNoiseGain" min="0" max="1" step="0.01" value="0.5" class="control-input">
+              <span class="control-value" id="impNoiseGainVal">50%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Noise attack time">Attack</span>
+              <input type="range" id="impNoiseAttack" min="0.0005" max="0.05" step="0.0005" value="0.001" class="control-input">
+              <span class="control-value" id="impNoiseAttackVal">1.0ms</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Noise decay time">Decay</span>
+              <input type="range" id="impNoiseDecay" min="0.005" max="0.5" step="0.001" value="0.05" class="control-input">
+              <span class="control-value" id="impNoiseDecayVal">50ms</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Noise filter type">Filter</span>
+              <select id="impNoiseFilterType" class="control-input">
+                <option value="lowpass">Low-pass</option>
+                <option value="highpass">High-pass</option>
+                <option value="bandpass" selected>Band-pass</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Noise filter frequency">Frequency</span>
+              <input type="range" id="impNoiseFilterFreq" min="0" max="100" step="0.5" value="63" class="control-input">
+              <span class="control-value" id="impNoiseFilterFreqVal">2.0 kHz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Noise filter resonance">Q</span>
+              <input type="range" id="impNoiseFilterQ" min="0.1" max="20" step="0.1" value="2" class="control-input">
+              <span class="control-value" id="impNoiseFilterQVal">2.0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- BODY -->
+        <div class="section" id="impBodySection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🔔</span> Body</span>
+            <label class="toggle">
+              <input type="checkbox" id="impBodyEnabled" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Body oscillator waveform">Waveform</span>
+              <select id="impBodyWaveform" class="control-input">
+                <option value="sine" selected>Sine</option>
+                <option value="triangle">Triangle</option>
+                <option value="sawtooth">Sawtooth</option>
+                <option value="square">Square</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Body volume">Gain</span>
+              <input type="range" id="impBodyGain" min="0" max="1" step="0.01" value="0.6" class="control-input">
+              <span class="control-value" id="impBodyGainVal">60%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Pitch at moment of impact">Pitch</span>
+              <input type="range" id="impBodyPitch" min="0" max="100" step="0.5" value="33.3" class="control-input">
+              <span class="control-value" id="impBodyPitchVal">200 Hz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Pitch decays to this frequency">Pitch End</span>
+              <input type="range" id="impBodyPitchEnd" min="0" max="100" step="0.5" value="20" class="control-input">
+              <span class="control-value" id="impBodyPitchEndVal">80 Hz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Body attack time">Attack</span>
+              <input type="range" id="impBodyAttack" min="0.0005" max="0.05" step="0.0005" value="0.001" class="control-input">
+              <span class="control-value" id="impBodyAttackVal">1.0ms</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Body decay time">Decay</span>
+              <input type="range" id="impBodyDecay" min="0.01" max="1" step="0.005" value="0.1" class="control-input">
+              <span class="control-value" id="impBodyDecayVal">100ms</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Body tone (low-pass filter cutoff)">Tone</span>
+              <input type="range" id="impBodyFilterFreq" min="0" max="100" step="0.5" value="66" class="control-input">
+              <span class="control-value" id="impBodyFilterFreqVal">1.5 kHz</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB -->
+        <div class="section" id="impSubSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🔈</span> Sub</span>
+            <label class="toggle">
+              <input type="checkbox" id="impSubEnabled">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Sub waveform">Waveform</span>
+              <select id="impSubWaveform" class="control-input">
+                <option value="sine" selected>Sine</option>
+                <option value="triangle">Triangle</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Sub volume">Gain</span>
+              <input type="range" id="impSubGain" min="0" max="1" step="0.01" value="0.4" class="control-input">
+              <span class="control-value" id="impSubGainVal">40%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Sub fundamental frequency">Pitch</span>
+              <input type="range" id="impSubPitch" min="0" max="35" step="0.5" value="13.3" class="control-input">
+              <span class="control-value" id="impSubPitchVal">50 Hz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Sub pitch drops to this (sub-drop effect)">Pitch End</span>
+              <input type="range" id="impSubPitchEnd" min="0" max="35" step="0.5" value="5.9" class="control-input">
+              <span class="control-value" id="impSubPitchEndVal">30 Hz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Sub attack time">Attack</span>
+              <input type="range" id="impSubAttack" min="0.001" max="0.05" step="0.001" value="0.005" class="control-input">
+              <span class="control-value" id="impSubAttackVal">5.0ms</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Sub decay time">Decay</span>
+              <input type="range" id="impSubDecay" min="0.02" max="2" step="0.01" value="0.3" class="control-input">
+              <span class="control-value" id="impSubDecayVal">300ms</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- DISTORTION -->
+        <div class="section" id="impDistortionSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🔥</span> Distortion</span>
+            <label class="toggle">
+              <input type="checkbox" id="impDistortionEnabled">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Distortion drive amount">Drive</span>
+              <input type="range" id="impDistortionAmount" min="0" max="1" step="0.01" value="0.3" class="control-input">
+              <span class="control-value" id="impDistortionAmountVal">30%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Post-distortion tone (low-pass)">Tone</span>
+              <input type="range" id="impDistortionTone" min="0" max="100" step="0.5" value="72" class="control-input">
+              <span class="control-value" id="impDistortionToneVal">3.0 kHz</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- FILTER SWEEP -->
+        <div class="section" id="impFilterSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">📐</span> Filter Sweep</span>
+            <label class="toggle">
+              <input type="checkbox" id="impFilterEnabled">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Master filter type">Type</span>
+              <select id="impFilterType" class="control-input">
+                <option value="lowpass" selected>Low-pass</option>
+                <option value="highpass">High-pass</option>
+                <option value="bandpass">Band-pass</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Filter start frequency">Freq Start</span>
+              <input type="range" id="impFilterFreqStart" min="0" max="100" step="0.5" value="78" class="control-input">
+              <span class="control-value" id="impFilterFreqStartVal">8.0 kHz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Filter end frequency">Freq End</span>
+              <input type="range" id="impFilterFreqEnd" min="0" max="100" step="0.5" value="63" class="control-input">
+              <span class="control-value" id="impFilterFreqEndVal">2.0 kHz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Filter resonance">Q</span>
+              <input type="range" id="impFilterQ" min="0.1" max="20" step="0.1" value="1" class="control-input">
+              <span class="control-value" id="impFilterQVal">1.0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- REVERB -->
+        <div class="section" id="impReverbSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🏛️</span> Reverb</span>
+            <label class="toggle">
+              <input type="checkbox" id="impReverbEnabled">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Reverb impulse response type">Type</span>
+              <select id="impReverbType" class="control-input">
+                <option value="room">Small Room</option>
+                <option value="hall">Hall</option>
+                <option value="plate">Plate</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Dry/wet mix">Mix</span>
+              <input type="range" id="impReverbMix" min="0" max="1" step="0.01" value="0.15" class="control-input">
+              <span class="control-value" id="impReverbMixVal">15%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- MASTER -->
+        <div class="section full-width">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🎛️</span> Master Output</span>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Master output volume">Volume</span>
+              <input type="range" id="impMasterGain" min="0" max="1" step="0.01" value="0.8" class="control-input">
+              <span class="control-value" id="impMasterGainVal">80%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Enable brick-wall limiter">Limiter</span>
+              <label class="toggle">
+                <input type="checkbox" id="impLimiterEnabled" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Limiter ceiling in dBFS">Ceiling</span>
+              <input type="range" id="impMasterCeiling" min="-12" max="0" step="0.5" value="-1" class="control-input">
+              <span class="control-value" id="impMasterCeilingVal">-1.0 dB</span>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /controls-grid -->
+      </div><!-- /impactPanel -->
+
+      <!-- BRAAM PANEL -->
+      <div id="braamPanel" class="mode-panel" style="display:none">
+
+      <!-- Global: Duration + Seed -->
+      <div class="global-section">
+        <div class="global-card">
+          <div class="global-card-title">Duration</div>
+          <div class="control-row">
+            <button class="btn btn-sm btn-nudge" id="brmDurationDown" title="Decrease duration">−</button>
+            <input type="range" id="brmDuration" min="0.5" max="15" step="0.1" value="2.0" class="control-input">
+            <button class="btn btn-sm btn-nudge" id="brmDurationUp" title="Increase duration">+</button>
+            <span class="control-value" id="brmDurationVal">2.0s</span>
+          </div>
+        </div>
+        <div class="global-card">
+          <div class="global-card-title">Seed</div>
+          <div class="seed-row">
+            <input type="number" id="brmSeed" value="60000" min="1" max="99999">
+            <button class="btn btn-sm" id="brmRandomizeSeed" title="Randomize seed">🎲</button>
+          </div>
+        </div>
+        <div class="global-card">
+          <div class="global-card-title">Quick Actions</div>
+          <div class="seed-row">
+            <button class="btn btn-sm btn-random btn-random-braam" id="brmRandomizeAllBtn" title="Generate a random braam/riser/fall">🎰 Random Sound</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls Grid -->
+      <div class="controls-grid">
+
+        <!-- OSCILLATORS -->
+        <div class="section" id="brmOscSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🎹</span> Oscillators</span>
+            <label class="toggle">
+              <input type="checkbox" id="brmOscEnabled" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Primary waveform shape">Waveform</span>
+              <select id="brmOscWaveform" class="control-input">
+                <option value="sawtooth" selected>Sawtooth</option>
+                <option value="square">Square</option>
+                <option value="triangle">Triangle</option>
+                <option value="sine">Sine</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Number of layered oscillator voices (1-8)">Voices</span>
+              <input type="range" id="brmOscVoices" min="1" max="8" step="1" value="4" class="control-input">
+              <span class="control-value" id="brmOscVoicesVal">4</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Detune spread between voices in cents">Detune</span>
+              <input type="range" id="brmOscDetune" min="0" max="100" step="1" value="25" class="control-input">
+              <span class="control-value" id="brmOscDetuneVal">25¢</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Oscillator layer volume">Gain</span>
+              <input type="range" id="brmOscGain" min="0" max="1" step="0.01" value="0.7" class="control-input">
+              <span class="control-value" id="brmOscGainVal">70%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Amplitude attack time">Attack</span>
+              <input type="range" id="brmOscAttack" min="0.01" max="5" step="0.01" value="0.5" class="control-input">
+              <span class="control-value" id="brmOscAttackVal">0.50s</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Amplitude decay/release time">Release</span>
+              <input type="range" id="brmOscRelease" min="0.05" max="8" step="0.05" value="1.5" class="control-input">
+              <span class="control-value" id="brmOscReleaseVal">1.50s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- PITCH ENVELOPE -->
+        <div class="section" id="brmPitchSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">📈</span> Pitch Envelope</span>
+            <label class="toggle">
+              <input type="checkbox" id="brmPitchEnabled" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Starting frequency">Start</span>
+              <input type="range" id="brmPitchStart" min="0" max="100" step="0.5" value="20" class="control-input">
+              <span class="control-value" id="brmPitchStartVal">80 Hz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Ending frequency">End</span>
+              <input type="range" id="brmPitchEnd" min="0" max="100" step="0.5" value="33" class="control-input">
+              <span class="control-value" id="brmPitchEndVal">200 Hz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Pitch sweep shape">Curve</span>
+              <select id="brmPitchCurve" class="control-input">
+                <option value="linear">Linear</option>
+                <option value="exponential" selected>Exponential</option>
+                <option value="s-curve">S-Curve</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- NOISE LAYER -->
+        <div class="section" id="brmNoiseSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🌊</span> Noise Layer</span>
+            <label class="toggle">
+              <input type="checkbox" id="brmNoiseEnabled" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Noise color">Type</span>
+              <select id="brmNoiseType" class="control-input">
+                <option value="white">White</option>
+                <option value="pink" selected>Pink</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Noise layer volume">Gain</span>
+              <input type="range" id="brmNoiseGain" min="0" max="1" step="0.01" value="0.25" class="control-input">
+              <span class="control-value" id="brmNoiseGainVal">25%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Noise attack time">Attack</span>
+              <input type="range" id="brmNoiseAttack" min="0.01" max="5" step="0.01" value="0.5" class="control-input">
+              <span class="control-value" id="brmNoiseAttackVal">0.50s</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Noise release time">Release</span>
+              <input type="range" id="brmNoiseRelease" min="0.05" max="8" step="0.05" value="1.0" class="control-input">
+              <span class="control-value" id="brmNoiseReleaseVal">1.00s</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Noise filter type">Filter</span>
+              <select id="brmNoiseFilterType" class="control-input">
+                <option value="lowpass" selected>Low-pass</option>
+                <option value="highpass">High-pass</option>
+                <option value="bandpass">Band-pass</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Noise filter frequency">Frequency</span>
+              <input type="range" id="brmNoiseFilterFreq" min="0" max="100" step="0.5" value="56" class="control-input">
+              <span class="control-value" id="brmNoiseFilterFreqVal">800 Hz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Noise filter resonance">Q</span>
+              <input type="range" id="brmNoiseFilterQ" min="0.1" max="20" step="0.1" value="1.0" class="control-input">
+              <span class="control-value" id="brmNoiseFilterQVal">1.0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB -->
+        <div class="section" id="brmSubSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🔈</span> Sub</span>
+            <label class="toggle">
+              <input type="checkbox" id="brmSubEnabled" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Sub waveform">Waveform</span>
+              <select id="brmSubWaveform" class="control-input">
+                <option value="sine" selected>Sine</option>
+                <option value="triangle">Triangle</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Sub volume">Gain</span>
+              <input type="range" id="brmSubGain" min="0" max="1" step="0.01" value="0.5" class="control-input">
+              <span class="control-value" id="brmSubGainVal">50%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Sub fundamental pitch">Pitch</span>
+              <input type="range" id="brmSubPitch" min="0" max="50" step="0.5" value="13" class="control-input">
+              <span class="control-value" id="brmSubPitchVal">50 Hz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Sub follows pitch envelope">Follow Pitch</span>
+              <label class="toggle">
+                <input type="checkbox" id="brmSubFollowPitch">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Sub attack time">Attack</span>
+              <input type="range" id="brmSubAttack" min="0.01" max="5" step="0.01" value="0.3" class="control-input">
+              <span class="control-value" id="brmSubAttackVal">0.30s</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Sub release time">Release</span>
+              <input type="range" id="brmSubRelease" min="0.05" max="8" step="0.05" value="2.0" class="control-input">
+              <span class="control-value" id="brmSubReleaseVal">2.00s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- FILTER ENVELOPE -->
+        <div class="section" id="brmFilterSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">📐</span> Filter Envelope</span>
+            <label class="toggle">
+              <input type="checkbox" id="brmFilterEnabled" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Master filter type">Type</span>
+              <select id="brmFilterType" class="control-input">
+                <option value="lowpass" selected>Low-pass</option>
+                <option value="highpass">High-pass</option>
+                <option value="bandpass">Band-pass</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Filter start frequency">Freq Start</span>
+              <input type="range" id="brmFilterFreqStart" min="0" max="100" step="0.5" value="40" class="control-input">
+              <span class="control-value" id="brmFilterFreqStartVal">320 Hz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Filter end frequency">Freq End</span>
+              <input type="range" id="brmFilterFreqEnd" min="0" max="100" step="0.5" value="72" class="control-input">
+              <span class="control-value" id="brmFilterFreqEndVal">3.0 kHz</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Filter resonance">Q</span>
+              <input type="range" id="brmFilterQ" min="0.1" max="20" step="0.1" value="1.5" class="control-input">
+              <span class="control-value" id="brmFilterQVal">1.5</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Filter sweep shape">Curve</span>
+              <select id="brmFilterCurve" class="control-input">
+                <option value="linear">Linear</option>
+                <option value="exponential" selected>Exponential</option>
+                <option value="s-curve">S-Curve</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- DISTORTION -->
+        <div class="section" id="brmDistortionSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🔥</span> Distortion</span>
+            <label class="toggle">
+              <input type="checkbox" id="brmDistortionEnabled">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Distortion drive amount">Drive</span>
+              <input type="range" id="brmDistortionAmount" min="0" max="1" step="0.01" value="0.2" class="control-input">
+              <span class="control-value" id="brmDistortionAmountVal">20%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Post-distortion tone (low-pass)">Tone</span>
+              <input type="range" id="brmDistortionTone" min="0" max="100" step="0.5" value="66" class="control-input">
+              <span class="control-value" id="brmDistortionToneVal">1.5 kHz</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEREO -->
+        <div class="section" id="brmStereoSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🔊</span> Stereo</span>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Stereo width of voice spread">Width</span>
+              <input type="range" id="brmStereoWidth" min="0" max="1" step="0.01" value="0.6" class="control-input">
+              <span class="control-value" id="brmStereoWidthVal">60%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- REVERB -->
+        <div class="section" id="brmReverbSection">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🏛️</span> Reverb</span>
+            <label class="toggle">
+              <input type="checkbox" id="brmReverbEnabled" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Reverb impulse response type">Type</span>
+              <select id="brmReverbType" class="control-input">
+                <option value="room">Small Room</option>
+                <option value="hall" selected>Hall</option>
+                <option value="plate">Plate</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Dry/wet mix">Mix</span>
+              <input type="range" id="brmReverbMix" min="0" max="1" step="0.01" value="0.35" class="control-input">
+              <span class="control-value" id="brmReverbMixVal">35%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- MASTER -->
+        <div class="section full-width">
+          <div class="section-header">
+            <span class="section-title"><span class="icon">🎛️</span> Master Output</span>
+          </div>
+          <div class="section-controls">
+            <div class="control-row">
+              <span class="control-label" title="Master output volume">Volume</span>
+              <input type="range" id="brmMasterGain" min="0" max="1" step="0.01" value="0.8" class="control-input">
+              <span class="control-value" id="brmMasterGainVal">80%</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Enable brick-wall limiter">Limiter</span>
+              <label class="toggle">
+                <input type="checkbox" id="brmLimiterEnabled" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="control-row">
+              <span class="control-label" title="Limiter ceiling in dBFS">Ceiling</span>
+              <input type="range" id="brmMasterCeiling" min="-12" max="0" step="0.5" value="-1" class="control-input">
+              <span class="control-value" id="brmMasterCeilingVal">-1.0 dB</span>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /controls-grid -->
+      </div><!-- /braamPanel -->
+
+    </main><!-- /controls-panel -->
+  </div><!-- /main-content -->
+
+  <!-- EXPORT BAR -->
+  <footer class="export-bar">
+    <div class="mode-toggle-container">
+      <button class="mode-btn active" id="modeWhoosh" data-mode="whoosh">💨 Whoosh</button>
+      <button class="mode-btn" id="modeImpact" data-mode="impact">💥 Impact</button>
+      <button class="mode-btn" id="modeBraam" data-mode="braam">🎺 Braam</button>
+    </div>
+    <div class="export-group">
+      <span class="export-label">Sample Rate</span>
+      <select id="exportSampleRate">
+        <option value="44100">44.1 kHz</option>
+        <option value="48000" selected>48 kHz</option>
+        <option value="96000">96 kHz</option>
+      </select>
+      <span class="export-label">Bit Depth</span>
+      <select id="exportBitDepth">
+        <option value="16" selected>16-bit PCM</option>
+        <option value="32">32-bit Float</option>
+      </select>
+      <button class="btn btn-primary" id="exportBtn">⬇ Export WAV</button>
+    </div>
+    <div class="export-group">
+      <span class="export-label">Batch Variations</span>
+      <input type="number" id="batchCount" value="5" min="1" max="50" style="width:55px">
+      <button class="btn" id="batchExportBtn">📦 Batch Export ZIP</button>
+    </div>
+  </footer>
+
+  <!-- Status toast -->
+  <div class="status-msg" id="statusMsg"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
